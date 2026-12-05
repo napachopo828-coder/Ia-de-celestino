@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IA de Celestino</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: white; display: flex; justify-content: center; padding: 20px; margin: 0; }
+    .caja { background: #1e293b; padding: 24px; border-radius: 16px; width: 100%; max-width: 480px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
+    h1 { text-align: center; color: #38bdf8; margin-top: 0; }
+    input { width: 100%; padding: 14px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: white; font-size: 16px; box-sizing: border-box; margin-bottom: 12px; }
+    button { width: 100%; padding: 14px; border-radius: 10px; border: none; background: #38bdf8; color: #0f172a; font-weight: bold; font-size: 16px; cursor: pointer; }
+    button:active { background: #0284c7; }
+    .resp { margin-top: 18px; padding: 14px; background: #0f172a; border-radius: 10px; line-height: 1.5; min-height: 50px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <div class="caja">
+    <h1>IA de Celestino</h1>
+    <input type="text" id="pregunta" placeholder="Ej: ¿En qué año nació Messi?">
+    <button onclick="buscar()">Preguntar</button>
+    <div class="resp" id="salida">Escribe una pregunta arriba y dale a Preguntar.</div>
+  </div>
+
+  <script>
+    async function buscar() {
+      const q = document.getElementById("pregunta").value.trim();
+      const salida = document.getElementById("salida");
+      if (!q) { salida.textContent = "⚠️ Escribe una pregunta primero."; return; }
+      salida.textContent = "⏳ Buscando...";
+
+      try {
+        const dominio = "https:/" + "/es.wikipedia.org";
+        const ruta = "/w" + "/api.php";
+        const base = dominio + ruta;
+
+        const r1 = await fetch(`${base}?action=query&list=search&srsearch=${encodeURIComponent(q)}&format=json&origin=*`);
+        const d1 = await r1.json();
+        const res = d1.query?.search;
+        if (!res || res.length === 0) { salida.textContent = "❌ No encontré datos sobre esa pregunta."; return; }
+
+        const titulo = res[0].title;
+        const r2 = await fetch(`${base}?action=query&titles=${encodeURIComponent(titulo)}&prop=extracts&exintro=1&explaintext=1&exchars=350&format=json&origin=*`);
+        const d2 = await r2.json();
+        const paginas = d2.query.pages;
+        let texto = Object.values(paginas)[0].extract || "";
+
+        if (texto.length > 280) {
+          texto = texto.slice(0, 280).split(" ").slice(0, -1).join(" ") + "...";
+        }
+        salida.textContent = "✅ Respuesta:\n" + texto;
+      } catch (e) {
+        salida.textContent = "⚠️ Error al conectar.";
+      }
+    }
+  </script>
+</body>
+</html>
